@@ -122,7 +122,11 @@ With `press_key`, use `ctrl+c` / `ctrl+v` (`cmd+c` / `cmd+v` on macOS) to copy
 selected content or paste into the focused editor. Activate the tab first if
 needed. These shortcuts use the browser machine's shared system clipboard,
 not an agent-only buffer. `press_key` does not return the clipboard contents;
-read the destination field after pasting if needed. Copy replaces the existing
+read the destination field after pasting if needed. Verified on Windows; on
+Linux and macOS the bridge also sends the matching editing command (copy, cut,
+paste, select all, undo, redo) with the shortcut, because the browser UI normally
+does that step. If a copy still doesn't reach the clipboard on your setup, test
+with a marker string and report it. Copy replaces the existing
 clipboard, and paste shares its contents with the destination page.
 
 **`upload_image`** gives the page your last screenshot (or an image file) as a

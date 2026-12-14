@@ -1243,6 +1243,16 @@ const NAMED_KEYS = {
 };
 const MODS = { alt: 1, ctrl: 2, control: 2, meta: 4, cmd: 4, win: 4, shift: 8 };
 
+const EDIT_COMMANDS = { c: 'copy', x: 'cut', v: 'paste', a: 'selectAll', z: 'undo', y: 'redo' };
+async function editCommandFor(modifiers, keyName) {
+  if ([...keyName].length !== 1) return null;
+  const { os } = await chrome.runtime.getPlatformInfo();
+  if (os === 'win') return null; // Windows already handles these from the key event alone
+  const primary = os === 'mac' ? 4 : 2; // Cmd on macOS, Ctrl elsewhere
+  if ((modifiers & 15) !== primary) return null;
+  return EDIT_COMMANDS[keyName.toLowerCase()] || null;
+}
+
 async function pressKey(tabId, combo, sessionId = undefined) {
   const parts = String(combo).split('+').map((s) => s.trim()).filter(Boolean);
   if (String(combo).endsWith('+') && String(combo).length > 1) parts.push('+');
@@ -1269,7 +1279,10 @@ async function pressKey(tabId, combo, sessionId = undefined) {
   } else throw new Error(`Unknown key "${keyName}". Examples: Enter, Tab, Escape, ArrowDown, ctrl+a, shift+Tab.`);
   if (modifiers & 7) text = undefined; // ctrl/alt/meta chords do not produce text
   const base = { modifiers, key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
-  await cdp(tabId, 'Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...base, ...(text ? { text, unmodifiedText: text } : {}) }, 15000, sessionId);
+  // On Linux and macOS the browser UI, not the page, turns Ctrl/Cmd+C/X/V/A/Z into editing
+  // commands, and synthetic key events skip that layer. Name the command explicitly.
+  const cmd = await editCommandFor(modifiers, keyName);
+  await cdp(tabId, 'Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...base, ...(text ? { text, unmodifiedText: text } : {}), ...(cmd ? { commands: [cmd] } : {}) }, 15000, sessionId);
   await cdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', ...base }, 15000, sessionId);
 }
 
