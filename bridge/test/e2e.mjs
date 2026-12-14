@@ -242,6 +242,21 @@ try {
   check('site prompt: "Always allow" lets the call through', asked === '127.0.0.1' && !r.isError && /Bridge Test/.test(r.text), `${asked} | ${r.text}`);
   r = await a.tool('status');
   check('status reports ask-per-site mode', /asked the first time/.test(r.text), r.text);
+  // Use two pages and a fresh marker so a stale clipboard cannot pass.
+  const clipboardMarker = 'bridge-copy-' + crypto.randomUUID();
+  const copyTab = Number(/\[tab (\d+)\]/.exec((await a.tool('tab_new', { url: base + '/second', foreground: true })).text)?.[1]);
+  await a.tool('evaluate', { tabId: copyTab, expression: `(() => { const field = document.body.appendChild(document.createElement('textarea')); field.value = ${JSON.stringify(clipboardMarker)}; field.focus(); field.select(); })()` });
+  const modifier = process.platform === 'darwin' ? 'cmd' : 'ctrl';
+  const copy = await a.tool('press_key', { tabId: copyTab, key: `${modifier}+c` });
+  const pasteTab = Number(/\[tab (\d+)\]/.exec((await a.tool('tab_new', { url: base + '/second', foreground: true })).text)?.[1]);
+  await a.tool('evaluate', { tabId: pasteTab, expression: `(() => { const field = document.body.appendChild(document.createElement('textarea')); field.addEventListener('paste', e => { field.dataset.trusted = String(e.isTrusted); }); field.focus(); })()` });
+  const paste = await a.tool('press_key', { tabId: pasteTab, key: `${modifier}+v` });
+  const pasted = await a.tool('evaluate', { tabId: pasteTab, expression: `(() => { const field = document.querySelector('textarea'); return field.value === ${JSON.stringify(clipboardMarker)} && field.dataset.trusted === 'true'; })()` });
+  check('keyboard shortcuts copy and paste across tabs with a trusted paste event', !copy.isError && !paste.isError && pasted.text === 'true', `${copy.text} | ${paste.text} | ${pasted.text}`);
+  await a.tool('tab_close', { tabId: pasteTab });
+  await a.tool('tab_close', { tabId: copyTab });
+  if (process.env.HBB_ONLY_CLIPBOARD) throw Object.assign(new Error('done'), { skipRest: true });
+
   const uploadCtx = { a, base, cross, check, refFor, sandbox, dbgPort };
   // HBB_ONLY_UPLOADS=1 runs just the upload tests (quicker while working on them).
   if (process.env.HBB_ONLY_UPLOADS) { await uploadTests(uploadCtx); throw Object.assign(new Error('done'), { skipRest: true }); }

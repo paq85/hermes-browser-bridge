@@ -116,9 +116,18 @@ the rest of the page; their elements have refs like `f12.e5` and work with every
 tool. Clicks and typing are sent straight into the frame, so they work in
 background tabs too.
 
+### System clipboard
+
+With `press_key`, use `ctrl+c` / `ctrl+v` (`cmd+c` / `cmd+v` on macOS) to copy
+selected content or paste into the focused editor. Activate the tab first if
+needed. These shortcuts use the browser machine's shared system clipboard,
+not an agent-only buffer. `press_key` does not return the clipboard contents;
+read the destination field after pasting if needed. Copy replaces the existing
+clipboard, and paste shares its contents with the destination page.
+
 **`upload_image`** gives the page your last screenshot (or an image file) as a
-user would: into a file input, as a paste (`Ctrl+V` into an editor or chat box),
-or as a drag-and-drop onto a drop zone.
+file input attachment, an image paste, or a drop. Its image paste is separate
+from the system clipboard.
 
 ### Uploading files
 

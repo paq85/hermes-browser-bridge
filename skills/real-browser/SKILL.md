@@ -33,6 +33,18 @@ Embedded frames from other sites are part of the snapshot; their refs look like
 `gif_recorder` (start, act, stop, export) saves a GIF of what you did and
 returns its path, useful to show the user a flow.
 
+## Copy and paste
+
+Select what you want to copy and call `press_key` with `ctrl+c`. Focus the
+intended editable destination and call `press_key` with `ctrl+v`. On macOS use
+`cmd+c` and `cmd+v`. Use `tab_activate` first if the tab is in the background.
+These are native browser shortcuts using the shared system clipboard on the
+machine running Chrome or Edge. They don't return clipboard data directly;
+read the pasted field with `snapshot` if the task requires it. Copy replaces
+the existing clipboard; paste exposes its contents to the destination page.
+Only paste known, intended content into trusted destinations. Don't use the
+clipboard for secrets or as durable agent storage.
+
 ## Uploading files
 
 Use `upload_file` with absolute paths; never click an upload button and wait for
