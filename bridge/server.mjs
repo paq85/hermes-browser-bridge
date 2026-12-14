@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer, WebSocket } from './vendor/ws/wrapper.mjs';
 import { TOOLS, INSTRUCTIONS } from './tools.mjs';
 
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const DEFAULT_PORT = 38917;
 const CONNECT_WAIT_MS = 40_000; // the extension retries every 30 s
 const CALL_TIMEOUT_MS = 60_000;
