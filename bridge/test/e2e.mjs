@@ -6,7 +6,7 @@
 // Needs a Chromium that still accepts --load-extension (Chrome for Testing or
 // a Playwright Chromium; branded Chrome 137+ does not).
 
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { WebSocket } from '../vendor/ws/wrapper.mjs';
 import { uploadTests } from './uploads.mjs';
 
@@ -36,6 +37,8 @@ const bridgeEnv = {
 // extension's permission prompt, which nothing else is allowed to answer.
 const dbgPort = 40000 + Math.floor(Math.random() * 900);
 const serverJs = path.resolve(here, '..', 'server.mjs');
+const cliJs = path.resolve(here, '..', 'cli.mjs');
+const execFileAsync = promisify(execFile);
 
 function findChromium() {
   if (process.argv[2]) return process.argv[2];
@@ -223,6 +226,17 @@ const chrome = spawn(findChromium(), [
 try {
   let r = await a.tool('tabs_list');
   check('extension connects and tabs_list works', !r.isError && /\[tab \d+\]/.test(r.text), r.text);
+
+  try {
+    const { stdout } = await execFileAsync(process.execPath, [cliJs, 'tabs_list', '{}'], {
+      env: bridgeEnv, timeout: 15_000, maxBuffer: 10 * 1024 * 1024,
+    });
+    const payload = JSON.parse(stdout);
+    const text = (payload.content || []).map((c) => c.text || '').join('\n');
+    check('CLI calls tabs_list through the isolated browser', payload.isError !== true && /\[tab \d+\]/.test(text), stdout);
+  } catch (error) {
+    check('CLI calls tabs_list through the isolated browser', false, error.stderr || error.message);
+  }
 
   // Site permissions: nothing is allowed until the user answers the prompt.
   let pending = a.tool('tab_new', { url: cross + '/second' });

@@ -48,6 +48,53 @@ new version on disk and reloads itself within 30 seconds (from 0.3.0 on).
 To use the bridge from another MCP client instead, point it at
 `node bridge/server.mjs` (stdio).
 
+### One-shot CLI and remote Desktop use
+
+`bridge/cli.mjs` is a dependency-free, one-shot MCP client. It starts or reuses
+the existing bridge, calls one tool, prints the MCP `result` as one JSON object,
+and exits `0` on success, `1` for a tool/transport error, or `2` for invalid
+usage:
+
+```bash
+node bridge/cli.mjs tabs_list '{}'
+node bridge/cli.mjs wait '{"seconds":1}'
+npm --prefix bridge run cli -- tabs_list '{}'
+```
+
+The arguments JSON is optional and defaults to `{}`. Image content remains
+base64 JSON; large screenshots can exceed a terminal's output limit.
+`npm --prefix bridge run test:cli` runs the isolated CLI tests, and
+`npm --prefix bridge test` also exercises the CLI against a throwaway Chromium
+browser.
+
+For a remote Hermes Desktop session, use the CLI through local device execution
+rather than expecting MCP tools to be forwarded:
+
+1. Connect Desktop to the remote gateway and enable **Execution on this
+   computer** (the **This computer** setting) for that agent. Keep command
+   approvals enabled and grant this only to a trusted agent.
+2. On the computer where Desktop and the browser are open, install the plugin,
+   load the extension, switch it on, and locate `bridge/cli.mjs` in the installed
+   plugin.
+3. In the remote chat, invoke the local terminal with `device="user"` and the
+   local absolute CLI path:
+
+   ```text
+   terminal(command="node <local-path>/bridge/cli.mjs tabs_list '{}'", device="user", timeout=90)
+   ```
+
+   On Windows, the device terminal uses Git Bash path syntax. The remote
+   gateway does not need the browser plugin or a browser MCP server.
+4. Start with `tabs_list` or `snapshot`, then use the returned refs and JSON
+   `content`. If Desktop disconnects, do not fall back to the agent's machine.
+
+This CLI is terminal-based, not automatic MCP forwarding. For first-class
+`mcp__chrome__*` tools on a remote gateway, configure a separate SSH stdio or
+authenticated HTTP MCP transport. Keep the WebSocket on loopback; do not expose
+it publicly to work around remote access. Remote device execution can run local
+commands; browser upload tools can also read local files, so keep the existing
+site permissions and approval prompts in place.
+
 ## Using it
 
 Ask Hermes to do something in your browser. The toolbar icon shows **ON** while
